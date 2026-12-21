@@ -13,6 +13,14 @@ Ce projet permet de collecter les métriques système et Docker ainsi que les lo
 - Droits de lecture sur le répertoire des logs de conteneurs (`/var/lib/docker/containers`)
 - Connaître le GID du groupe `docker` sur la machine hôte pour autoriser l'agent à s'y connecter.
 
+Pour la collecte des métriques GPU (`COMPOSE_PROFILES=gpu` uniquement) :
+
+- **Pilote NVIDIA** et **NVIDIA Container Toolkit** installés sur l'hôte
+- Le service `dcgm-exporter` tourne avec la capability `SYS_ADMIN` (déclarée dans
+  `docker-compose.yml`) : DCGM la requiert pour watcher les champs de profiling
+  GPU, sans quoi il échoue avec `Host engine is running as non-root`
+  (voir [issue NVIDIA #407](https://github.com/NVIDIA/dcgm-exporter/issues/407))
+
 ---
 
 ## 🚀 Installation & Démarrage
@@ -96,6 +104,15 @@ L'agent s'appuie sur l'image officielle `otel/opentelemetry-collector-contrib`. 
   ```bash
   docker compose down
   ```
+- **`otel-collector` en boucle sur `open /etc/otelcol-contrib/config.yaml: permission denied`** :
+  le fichier `volumes/otel-collector/config.yaml` n'est pas lisible par l'utilisateur
+  non-root de l'image contrib. Corriger avec :
+  ```bash
+  sudo chmod 644 volumes/otel-collector/config.yaml
+  ```
+- **`dcgm-exporter` en boucle sur `Host engine is running as non-root`** : la
+  capability `SYS_ADMIN` manque au conteneur ; vérifier qu'elle est bien présente
+  dans `docker-compose.yml` (voir [Prérequis](#📋-prérequis)).
 
 ---
 
