@@ -117,11 +117,13 @@ processors:
         value: ${HOSTNAME}
         action: upsert
 
-  # Attributs de ressource pour les métriques GPU (même contexte que l'hôte)
+  # Attributs de ressource pour les métriques GPU (même contexte que l'hôte).
+  # service.name reste identique à celui de l'hôte ; les métriques GPU sont
+  # identifiables via l'attribut resource metric_type=gpu.
   resource/gpu:
     attributes:
       - key: service.name
-        value: ${HOSTNAME}-gpu
+        value: ${HOSTNAME}
         action: upsert
       - key: deployment.environment
         value: ${OTEL_ENVIRONMENT}
