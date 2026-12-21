@@ -41,6 +41,9 @@ services:
     image: nvidia/dcgm-exporter:latest
     restart: unless-stopped
     profiles: ["gpu"]
+    # DCGM exige root dans le conteneur pour watcher les champs de profiling
+    # GPU ("Host engine is running as non-root" sinon).
+    user: root
     # Accès aux GPU NVIDIA de l'hôte (nécessite NVIDIA Container Toolkit)
     deploy:
       resources:
