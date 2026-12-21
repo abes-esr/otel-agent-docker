@@ -63,6 +63,17 @@ receivers:
       disk:
       network:
 
+  # Récepteur Prometheus pour scraper les métriques GPU NVIDIA exposées par dcgm-exporter.
+  # Si dcgm-exporter est désactivé (profil "gpu" inactif), le scrape échoue simplement
+  # et le receiver ne produit aucune métrique (avertissement en boucle dans les logs).
+  prometheus/gpu:
+    config:
+      scrape_configs:
+        - job_name: "dcgm-exporter"
+          scrape_interval: 30s
+          static_configs:
+            - targets: ["dcgm-exporter:9400"]
+
 # Configuration des processeurs pour transformer les données collectées
 processors:
   # Utilisation du processeur standard resource pour mapper les attributs de ressources des conteneurs
@@ -106,6 +117,25 @@ processors:
         value: ${HOSTNAME}
         action: upsert
 
+  # Attributs de ressource pour les métriques GPU (même contexte que l'hôte)
+  resource/gpu:
+    attributes:
+      - key: service.name
+        value: ${HOSTNAME}-gpu
+        action: upsert
+      - key: deployment.environment
+        value: ${OTEL_ENVIRONMENT}
+        action: upsert
+      - key: service.namespace
+        value: ${HOSTNAME}
+        action: upsert
+      - key: host.name
+        value: ${HOSTNAME}
+        action: upsert
+      - key: metric_type
+        value: gpu
+        action: upsert
+
   # Processeur de batching standard pour regrouper la télémétrie et optimiser les exports
   batch:
 
@@ -126,6 +156,10 @@ service:
     metrics/host:
       receivers: [host_metrics]
       processors: [resource/host, batch]
+      exporters: [otlp]
+    metrics/gpu:
+      receivers: [prometheus/gpu]
+      processors: [resource/gpu, batch]
       exporters: [otlp]
     logs/containers:
       receivers: [receiver_creator]
