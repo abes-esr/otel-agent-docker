@@ -28,3 +28,29 @@ services:
       OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER}
       OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER}
       HOSTNAME: ${HOSTNAME}
+
+  #######################################
+  # dcgm-exporter
+  # Exporteur NVIDIA DCGM exposant les métriques GPU au format Prometheus,
+  # scrapées par le receiver `prometheus` de l'agent OTel.
+  # Désactivé par défaut : définir GPU_ENABLED=true dans .env pour l'activer.
+  # Nécessite NVIDIA Container Toolkit sur l'hôte.
+  #######################################
+  dcgm-exporter:
+    container_name: dcgm-exporter
+    image: nvidia/dcgm-exporter:latest
+    restart: unless-stopped
+    profiles: ["gpu"]
+    # DCGM exige la capability SYS_ADMIN pour watcher les champs de profiling
+    # GPU (sinon : "Host engine is running as non-root").
+    # Cf. https://github.com/NVIDIA/dcgm-exporter/issues/407
+    cap_add:
+      - SYS_ADMIN
+    # Accès aux GPU NVIDIA de l'hôte (nécessite NVIDIA Container Toolkit)
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
